@@ -1,0 +1,172 @@
+@import "tailwindcss";
+
+/* ===== MediCare Design System ===== */
+
+@theme inline {
+  /* Medical Color Palette */
+  --color-medical-blue-50: #eff6ff;
+  --color-medical-blue-100: #dbeafe;
+  --color-medical-blue-200: #bfdbfe;
+  --color-medical-blue-300: #93c5fd;
+  --color-medical-blue-400: #60a5fa;
+  --color-medical-blue-500: #3b82f6;
+  --color-medical-blue-600: #2563eb;
+  --color-medical-blue-700: #1d4ed8;
+  --color-medical-blue-800: #1e40af;
+  --color-medical-blue-900: #1e3a8a;
+
+  --color-medical-green-50: #ecfdf5;
+  --color-medical-green-100: #d1fae5;
+  --color-medical-green-200: #a7f3d0;
+  --color-medical-green-300: #6ee7b7;
+  --color-medical-green-400: #34d399;
+  --color-medical-green-500: #10b981;
+  --color-medical-green-600: #059669;
+
+  --color-medical-red-50: #fef2f2;
+  --color-medical-red-100: #fee2e2;
+  --color-medical-red-400: #f87171;
+  --color-medical-red-500: #ef4444;
+  --color-medical-red-600: #dc2626;
+
+  --color-medical-amber-50: #fffbeb;
+  --color-medical-amber-100: #fef3c7;
+  --color-medical-amber-400: #fbbf24;
+  --color-medical-amber-500: #f59e0b;
+
+  /* Semantic Colors */
+  --color-background: var(--bg);
+  --color-foreground: var(--fg);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-fg);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-fg);
+  --color-border: var(--border-color);
+  --color-input: var(--input-color);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-fg);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-fg);
+  --color-accent: var(--accent-color);
+  --color-accent-foreground: var(--accent-fg);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-fg);
+  --color-ring: var(--ring-color);
+  --color-sidebar: var(--sidebar-bg);
+  --color-sidebar-foreground: var(--sidebar-fg);
+  --color-sidebar-border: var(--sidebar-border-color);
+
+  /* Fonts */
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+
+  /* Radius */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+}
+
+/* Light Mode (default) */
+:root {
+  --bg: #ffffff;
+  --fg: #0f172a;
+  --muted: #f1f5f9;
+  --muted-fg: #64748b;
+  --card: #ffffff;
+  --card-fg: #0f172a;
+  --border-color: #e2e8f0;
+  --input-color: #e2e8f0;
+  --primary: #1e40af;
+  --primary-fg: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-fg: #0f172a;
+  --accent-color: #eff6ff;
+  --accent-fg: #1e40af;
+  --destructive: #dc2626;
+  --destructive-fg: #ffffff;
+  --ring-color: #3b82f6;
+  --sidebar-bg: #f8fafc;
+  --sidebar-fg: #0f172a;
+  --sidebar-border-color: #e2e8f0;
+}
+
+/* Dark Mode */
+.dark {
+  --bg: #0f172a;
+  --fg: #f1f5f9;
+  --muted: #1e293b;
+  --muted-fg: #94a3b8;
+  --card: #1e293b;
+  --card-fg: #f1f5f9;
+  --border-color: #334155;
+  --input-color: #334155;
+  --primary: #3b82f6;
+  --primary-fg: #ffffff;
+  --secondary: #1e293b;
+  --secondary-fg: #f1f5f9;
+  --accent-color: #1e293b;
+  --accent-fg: #93c5fd;
+  --destructive: #ef4444;
+  --destructive-fg: #ffffff;
+  --ring-color: #60a5fa;
+  --sidebar-bg: #0f172a;
+  --sidebar-fg: #f1f5f9;
+  --sidebar-border-color: #334155;
+}
+
+/* Base Styles */
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Accessibility: Focus Ring */
+*:focus-visible {
+  outline: 2px solid var(--ring-color);
+  outline-offset: 2px;
+}
+
+/* Reduce Motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-fg);
+}
+
+/* Minimum touch target for accessibility */
+@layer utilities {
+  .touch-target {
+    min-width: 48px;
+    min-height: 48px;
+  }
+}

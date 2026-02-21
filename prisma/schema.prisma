@@ -1,0 +1,390 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ───────────────────────────────────────────────────────────────────
+
+enum Role {
+  PATIENT
+  CAREGIVER
+  DOCTOR
+  ADMIN
+}
+
+// ─── Auth Models ─────────────────────────────────────────────────────────────
+
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  emailVerified   DateTime?
+  passwordHash    String?
+  name            String?
+  image           String?
+  role            Role      @default(PATIENT)
+  dateOfBirth     DateTime?
+  gender          String?
+  phone           String?
+  language        String    @default("en")
+  twoFactorEnabled Boolean  @default(false)
+  twoFactorSecret String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  // Relations
+  accounts        Account[]
+  sessions        Session[]
+  healthProfile   HealthProfile?
+  medications     Medication[]
+  labReports      LabReport[]
+  appointmentsAsPatient Appointment[] @relation("PatientAppointments")
+  appointmentsAsDoctor  Appointment[] @relation("DoctorAppointments")
+  moodEntries     MoodEntry[]
+  assessments     Assessment[]
+  caregiverRelations  CaregiverRelation[] @relation("CaregiverUser")
+  dependentRelations  CaregiverRelation[] @relation("DependentUser")
+  vaultDocuments  VaultDocument[]
+  auditLogs       AuditLog[]
+  emergencyContacts EmergencyContact[]
+  savedTrials     SavedTrial[]
+  notifications   Notification[]
+
+  @@index([email])
+  @@index([role])
+  @@index([createdAt])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// ─── Health Models (Module 6) ────────────────────────────────────────────────
+
+model HealthProfile {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  bloodType     String?
+  height        Float?
+  weight        Float?
+  allergies     String[]
+  conditions    String[]
+  familyHistory Json?
+  insuranceInfo Json?
+  riskScore     Float?
+  lastUpdated   DateTime @default(now())
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  vitalReadings VitalReading[]
+
+  @@index([userId])
+}
+
+model VitalReading {
+  id              String   @id @default(cuid())
+  healthProfileId String
+  type            String
+  value           Json
+  unit            String
+  recordedAt      DateTime @default(now())
+  source          String?
+
+  healthProfile HealthProfile @relation(fields: [healthProfileId], references: [id], onDelete: Cascade)
+
+  @@index([healthProfileId])
+  @@index([recordedAt])
+}
+
+// ─── Medication Models (Module 5) ────────────────────────────────────────────
+
+model Medication {
+  id           String    @id @default(cuid())
+  userId       String
+  name         String
+  genericName  String?
+  dosage       String
+  frequency    String
+  route        String?
+  startDate    DateTime
+  endDate      DateTime?
+  prescribedBy String?
+  rxcui        String?
+  isActive     Boolean   @default(true)
+  refillDate   DateTime?
+  notes        String?
+
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  schedules MedicationSchedule[]
+  adherence AdherenceLog[]
+
+  @@index([userId])
+  @@index([isActive])
+}
+
+model MedicationSchedule {
+  id           String  @id @default(cuid())
+  medicationId String
+  timeOfDay    String
+  dayOfWeek    Int?
+
+  medication Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@index([medicationId])
+}
+
+model AdherenceLog {
+  id           String    @id @default(cuid())
+  medicationId String
+  scheduledAt  DateTime
+  takenAt      DateTime?
+  status       String
+  notes        String?
+
+  medication Medication @relation(fields: [medicationId], references: [id], onDelete: Cascade)
+
+  @@index([medicationId])
+  @@index([scheduledAt])
+}
+
+// ─── Lab Report Models (Module 3) ────────────────────────────────────────────
+
+model LabReport {
+  id              String    @id @default(cuid())
+  userId          String
+  title           String
+  fileUrl         String
+  uploadedAt      DateTime  @default(now())
+  processedAt     DateTime?
+  status          String    @default("pending")
+  ocrText         String?   @db.Text
+  extractedValues Json?
+  aiSummary       String?   @db.Text
+  aiConfidence    Float?
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  labValues LabValue[]
+
+  @@index([userId])
+  @@index([status])
+  @@index([uploadedAt])
+}
+
+model LabValue {
+  id           String  @id @default(cuid())
+  labReportId  String
+  testName     String
+  value        Float
+  unit         String
+  referenceMin Float?
+  referenceMax Float?
+  status       String
+  category     String?
+
+  labReport LabReport @relation(fields: [labReportId], references: [id], onDelete: Cascade)
+
+  @@index([labReportId])
+}
+
+// ─── Appointment Models (Module 10) ──────────────────────────────────────────
+
+model Appointment {
+  id          String   @id @default(cuid())
+  patientId   String
+  doctorId    String?
+  type        String
+  status      String   @default("scheduled")
+  scheduledAt DateTime
+  duration    Int      @default(30)
+  reason      String?
+  notes       String?  @db.Text
+  videoRoomId String?
+
+  patient User  @relation("PatientAppointments", fields: [patientId], references: [id], onDelete: Cascade)
+  doctor  User? @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: SetNull)
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([scheduledAt])
+  @@index([status])
+}
+
+// ─── Mental Health Models (Module 7) ─────────────────────────────────────────
+
+model MoodEntry {
+  id         String   @id @default(cuid())
+  userId     String
+  mood       Int
+  energy     Int?
+  anxiety    Int?
+  sleep      Float?
+  triggers   String[]
+  activities String[]
+  notes      String?
+  recordedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([recordedAt])
+}
+
+model Assessment {
+  id          String   @id @default(cuid())
+  userId      String
+  type        String
+  score       Int
+  severity    String
+  answers     Json
+  completedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([completedAt])
+}
+
+// ─── Multi-User Models (Module 9) ────────────────────────────────────────────
+
+model CaregiverRelation {
+  id           String    @id @default(cuid())
+  caregiverId  String
+  dependentId  String
+  permissions  String[]
+  consentGiven Boolean   @default(false)
+  consentDate  DateTime?
+
+  caregiver User @relation("CaregiverUser", fields: [caregiverId], references: [id], onDelete: Cascade)
+  dependent User @relation("DependentUser", fields: [dependentId], references: [id], onDelete: Cascade)
+
+  @@unique([caregiverId, dependentId])
+  @@index([caregiverId])
+  @@index([dependentId])
+}
+
+// ─── Security Models (Module 11) ─────────────────────────────────────────────
+
+model VaultDocument {
+  id            String   @id @default(cuid())
+  userId        String
+  name          String
+  fileUrl       String
+  encryptionKey String
+  mimeType      String
+  sizeBytes     Int
+  category      String?
+  uploadedAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  resource   String
+  resourceId String?
+  details    Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ─── Emergency Models (Module 12) ────────────────────────────────────────────
+
+model EmergencyContact {
+  id           String  @id @default(cuid())
+  userId       String
+  name         String
+  relationship String
+  phone        String
+  isPrimary    Boolean @default(false)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+// ─── Clinical Trials Models (Module 2) ───────────────────────────────────────
+
+model SavedTrial {
+  id         String   @id @default(cuid())
+  userId     String
+  nctId      String
+  title      String
+  phase      String?
+  status     String?
+  location   Json?
+  matchScore Float?
+  savedAt    DateTime @default(now())
+  notes      String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, nctId])
+  @@index([userId])
+}
+
+// ─── Notification Models ─────────────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  data      Json?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+}
